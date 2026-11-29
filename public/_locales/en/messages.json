@@ -1,0 +1,8 @@
+{
+  "extName": { "message": "Docvue – PDF, Word, Excel reader and PDF tools" },
+  "extDescription": { "message": "Open PDF, Word, Excel, PowerPoint and text files with clean zoom. Merge, split, compress, convert and unlock PDFs. Everything stays on your computer." },
+  "commandOpen": { "message": "Open Docvue" },
+  "menuOpenLink": { "message": "Open with Docvue" },
+  "menuOpenPage": { "message": "Open this PDF in Docvue" },
+  "menuOpenHome": { "message": "Open Docvue" }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "docvue-chrome-extension",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Docvue for Chrome: open PDF, Word, Excel, PowerPoint and text files, and run PDF tools, all inside the browser.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch --mode development",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "zip": "node scripts/zip.mjs",
+    "smoke": "node scripts/smoke.mjs ../PDF-opener/app/src/androidTest/assets smoke-shots",
+    "icons": "node scripts/render-icons.mjs",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@cantoo/fontkit": "2.0.12",
+    "@cantoo/pdf-lib": "2.11.1",
+    "@noble/ciphers": "1.3.0",
+    "@noble/hashes": "1.8.0",
+    "docx-preview": "0.3.7",
+    "jszip": "3.10.1",
+    "pdfjs-dist": "4.10.38",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.7",
+    "@types/node": "22.15.30",
+    "puppeteer-core": "25.16.0",
+    "typescript": "5.9.3",
+    "vite": "6.4.5",
+    "vitest": "3.2.7"
+  }
+}
