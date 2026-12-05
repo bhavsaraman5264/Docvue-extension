@@ -120,6 +120,8 @@ export const en = {
   theme_light: 'Light',
   theme_dark: 'Dark',
   settings_language: 'Language',
+  settings_group_look: 'Look',
+  settings_group_files: 'Opening and reading',
   language_english: 'English',
   language_hindi: 'हिन्दी',
   settings_open_web_pdfs: 'Open PDFs from websites in Docvue',
@@ -138,7 +140,6 @@ export const en = {
 
   report_title: 'Report a problem',
   report_note: 'What happened? (optional)',
-  report_preview: 'This is exactly what will be shared. No file names or file content.',
   report_zoom: 'Zoom',
   report_open: "File won't open",
   report_slow: 'Slow',
@@ -157,13 +158,11 @@ export const en = {
   feedback_note_general: 'What do you like, and what not?',
   feedback_hint: 'Your email app opens with this message. Nothing is sent until you press send there.',
   feedback_send: 'Send',
-  feedback_hint_direct: 'Press Send and this goes straight to the Docvue team. Files and file names are never sent.',
+  feedback_hint_direct: 'Just press Send. Docvue adds the version and browser by itself, so we can fix things faster. Your files and file names are never sent.',
   report_sending: 'Sending…',
   report_sent: 'Thanks! Your report reached the Docvue team.',
   report_saved: "Couldn't send right now. The report is saved and will go by itself later.",
   report_failed: "Couldn't send the report. Please try again in a little while.",
-  usage_share: 'Share anonymous usage count',
-  usage_share_detail: 'Once a day: Docvue version, language and how many times each tool was used. No files, names or computer ID.',
 
   error_needs_access: 'Access needed again. Choose this file once more.',
   error_file_gone: 'This file is no longer available',
@@ -358,6 +357,16 @@ export const en = {
   popup_file_ready: 'What do you want to do?',
   popup_no_tools: 'Open it in the browser to read it.',
   popup_panel_hint: 'This panel stays open while you work. Close it with ✕ when done.',
+  menu_open_link: 'Open with Docvue',
+  menu_open_page: 'Open this PDF in Docvue',
+  menu_open_docvue: 'Open Docvue',
+  menu_link_tools: 'Tools for this file…',
+  menu_photo_tools: 'Tools for this photo…',
+  panel_link_loading: 'Getting the file…',
+  panel_link_other_type: "This link isn't a {0}, it's a {1} file. Pick what to do with it.",
+  link_not_file: "This link is a web page, not a file. If it's a download, open it in a tab first (sign in if asked), then try again.",
+  settings_menu_everywhere: 'Show Docvue in every right-click menu',
+  settings_menu_everywhere_hint: "On any link, photo or page. Links work even when the address doesn't end in .pdf. Turn off to show Docvue only on links to files it opens: PDF, Word, Excel, PowerPoint, text, CSV and photos.",
 };
 
 export type MessageKey = keyof typeof en;

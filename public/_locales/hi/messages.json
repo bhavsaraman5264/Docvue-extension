@@ -1,8 +1,5 @@
 {
   "extName": { "message": "Docvue – PDF, Word, Excel रीडर और PDF टूल्स" },
   "extDescription": { "message": "PDF, Word, Excel, PowerPoint और टेक्स्ट फ़ाइलें साफ़ ज़ूम के साथ खोलो। PDF जोड़ो, बाँटो, छोटी करो, बदलो और पासवर्ड हटाओ। सब कुछ आपके कंप्यूटर पर ही रहता है।" },
-  "commandOpen": { "message": "Docvue खोलो" },
-  "menuOpenLink": { "message": "Docvue में खोलो" },
-  "menuOpenPage": { "message": "यह PDF Docvue में खोलो" },
-  "menuOpenHome": { "message": "Docvue खोलो" }
+  "commandOpen": { "message": "Docvue खोलो" }
 }

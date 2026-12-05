@@ -1,0 +1,17 @@
+# Dependabot roz subah 9 baje (IST) npm libraries (pdf.js, xlsx, vite...) ke naye version dekhta hai aur PR kholta hai.
+# Chhote updates (minor + patch) ek hi PR me aate hain, bade (major) alag, taaki har ek ko test kar sakein.
+# Security fix wale PR iske alawa turant aate hain (repo Settings → Dependabot security updates).
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "daily"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"

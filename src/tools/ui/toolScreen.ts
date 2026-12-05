@@ -1,13 +1,14 @@
 import '../../styles/tools.css';
+import { detectType, typeLabel } from '../../core/detect';
 import { h, replaceChildren } from '../../core/dom';
 import { Cancelled, messageKeyOf, PasswordRequired } from '../../core/errors';
 import { downloadBlob, droppedFiles, pickFiles, toBlob, type OutputFile } from '../../core/files';
 import { formatBytes, sizeSavedPercent } from '../../core/format';
+import { loadPdfjs } from '../../core/libraries';
 import { t, type MessageKey } from '../../core/i18n';
 import { ensureAccess, grantAccess, listRecents, NeedsPermission, resolveFile, type RecentFile } from '../../core/library';
 import { log } from '../../core/log';
 import { usage } from '../../core/usage';
-import { openPdf } from '../../pdf/pdfjs';
 import { button, iconButton, note, openDialog, progressBar, toast } from '../../ui/components';
 import { icon } from '../../ui/icons';
 import { toolCard } from '../../ui/toolGrid';
@@ -19,12 +20,9 @@ import { createFlow, type RunOutput, type Flow, type FlowHost } from './toolFlow
 /** Notes that are good news or plain facts, not warnings. */
 const INFO_NOTES: MessageKey[] = ['compress_already_small', 'unlock_not_locked', 'compress_no_images'];
 
-/** Results Docvue can show in its own viewer. */
+/** Results Docvue can show in its own viewer: by their bytes, like every other file. */
 export function canViewOutput(file: OutputFile): boolean {
-  return (
-    /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|csv|txt|text|jpg|jpeg|png)$/i.test(file.name) ||
-    /pdf|wordprocessingml|spreadsheetml|presentationml|text\/(?:plain|csv)|image\//i.test(file.mime)
-  );
+  return typeLabel(detectType(file.bytes.subarray(0, 1024), file.name, file.mime)) !== 'FILE';
 }
 
 function canShare(files: OutputFile[]): boolean {
@@ -142,6 +140,7 @@ export class ToolScreen {
 
   /** Reads the page count, asking for the password first when the PDF has one. */
   private async preparePdf(file: ToolFile): Promise<boolean> {
+    const { openPdf } = await loadPdfjs();
     try {
       const pdf = await openPdf(file.bytes);
       file.pageCount = pdf.numPages;

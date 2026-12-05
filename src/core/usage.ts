@@ -26,8 +26,6 @@ const START_DELAY_MS = 4_000;
 export const PLATFORM = 'chrome';
 
 interface UsageState {
-  /** Off only when the user turned it off in Settings. */
-  share?: boolean;
   sentDay?: string;
   sentMonth?: string;
   sentWeek?: string;
@@ -78,7 +76,7 @@ export function usageJson(report: UsageReport): string {
   });
 }
 
-/** Counts only, on this computer. Turning sharing off in Settings also wipes the counts not yet sent. */
+/** Counts only, on this computer. Always on: there is no switch for it. */
 export class UsageCounter {
   constructor(private readonly store: KeyStore) {}
 
@@ -94,18 +92,6 @@ export class UsageCounter {
     });
   }
 
-  /** On by default. The user can turn it off in Settings. */
-  async sharing(): Promise<boolean> {
-    return (await this.read()).share ?? true;
-  }
-
-  setSharing(on: boolean): Promise<void> {
-    return this.edit((state) => {
-      state.share = on;
-      if (!on) delete state.tools;
-    });
-  }
-
   /** When a tool finishes. Runs in the background and never holds up the result. */
   count(kind: string): void {
     void this.add(kind).catch(() => undefined);
@@ -113,16 +99,17 @@ export class UsageCounter {
 
   add(kind: string): Promise<void> {
     return this.edit((state) => {
-      if (state.share === false) return;
+      // Older versions had an off switch; whatever it was left at, counting is on now.
+      delete (state as { share?: boolean }).share;
       const tools = (state.tools ??= {});
       tools[kind] = Math.min((tools[kind] ?? 0) + 1, MAX_TOOL_COUNT);
     });
   }
 
-  /** Today's report. Null when the user turned it off or today's report already arrived. */
+  /** Today's report. Null when today's report already arrived. */
   async reportFor(day: string, version: string, language: Language): Promise<UsageReport | null> {
     const state = await this.read();
-    if (state.share === false || state.sentDay === day) return null;
+    if (state.sentDay === day) return null;
     const tools = Object.fromEntries(Object.entries(state.tools ?? {}).filter(([, count]) => count > 0));
     return {
       day,

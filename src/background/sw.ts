@@ -1,11 +1,15 @@
 /// <reference lib="webworker" />
-import { loadSettings } from '../core/settings';
+import { resolveLanguage, setLanguage, t } from '../core/i18n';
+import { dropPanelRequest, sendPanelRequest } from '../core/panelRequest';
+import { loadSettings, onSettingsChanged, type Settings } from '../core/settings';
+import type { ToolId } from '../tools/registry';
 import { shouldOpenInDocsy } from './intercept';
+import { menuAction, menuItems } from './menus';
 
 /**
  * Docvue's background worker:
  *  - opens PDFs from websites (and local PDFs, when allowed) in Docvue instead of Chrome's viewer,
- *  - adds "Open with Docvue" to the right-click menu,
+ *  - adds the "Docvue ▸" menu to links: open it, or use its tools in the side panel,
  *  - opens Docvue with Alt+Shift+D.
  * It never reads page content and keeps no data of its own.
  */
@@ -13,16 +17,8 @@ const VIEWER = 'viewer.html';
 const SKIP_KEY = 'skipUrls';
 const SKIP_LIFETIME_MS = 60_000;
 
-const DOCUMENT_LINKS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'txt'].flatMap((extension) => [
-  `*://*/*.${extension}`,
-  `*://*/*.${extension}?*`,
-  `*://*/*.${extension.toUpperCase()}`,
-  `file:///*.${extension}`,
-]);
-
 const viewerUrl = (url: string) => `${chrome.runtime.getURL(VIEWER)}?url=${encodeURIComponent(url)}`;
 const homeUrl = () => chrome.runtime.getURL('home.html');
-const message = (key: string) => chrome.i18n.getMessage(key) || key;
 
 /* ---------- Toolbar button ---------- */
 
@@ -32,39 +28,106 @@ void chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true }).catch(
 
 /* ---------- Install and menus ---------- */
 
+/** What the menus were last built for, so unrelated settings changes don't rebuild them. */
+let builtFor = '';
+/** Rebuilds run one after another, or a second removeAll could land between the first one's creates. */
+let menuWork: Promise<void> = Promise.resolve();
+
+/** Menus use Docvue's own language, so the tool names match the rest of Docvue. */
+function rebuildMenus(settings: Settings): void {
+  const language = resolveLanguage(settings.language);
+  const options = { everywhere: settings.menuEverywhere };
+  builtFor = `${language}|${options.everywhere}`;
+  menuWork = menuWork.then(
+    () =>
+      new Promise<void>((done) => {
+        chrome.contextMenus.removeAll(() => {
+          setLanguage(language);
+          // Reading lastError marks it handled, so a failed create doesn't log "Unchecked runtime.lastError".
+          for (const item of menuItems(t, options)) chrome.contextMenus.create(item, () => void chrome.runtime.lastError);
+          done();
+        });
+      }),
+  );
+}
+
+async function rebuildMenusFromSettings(): Promise<void> {
+  rebuildMenus(await loadSettings());
+}
+
 chrome.runtime.onInstalled.addListener((details) => {
-  chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: 'open-link', title: message('menuOpenLink'), contexts: ['link'], targetUrlPatterns: DOCUMENT_LINKS });
-    chrome.contextMenus.create({
-      id: 'open-page',
-      title: message('menuOpenPage'),
-      contexts: ['page'],
-      documentUrlPatterns: ['*://*/*.pdf', '*://*/*.pdf?*', '*://*/*.PDF', 'file:///*.pdf', 'file:///*.PDF'],
-    });
-    chrome.contextMenus.create({ id: 'open-home', title: message('menuOpenHome'), contexts: ['action'] });
-  });
+  void rebuildMenusFromSettings();
   if (details.reason === 'install') void chrome.tabs.create({ url: homeUrl() });
 });
 
+// With the "system" language, Chrome's own language may have changed since the last start.
+chrome.runtime.onStartup.addListener(() => void rebuildMenusFromSettings());
+
+onSettingsChanged((settings) => {
+  if (`${resolveLanguage(settings.language)}|${settings.menuEverywhere}` !== builtFor) rebuildMenus(settings);
+});
+
+function openViewerBeside(url: string, tab?: chrome.tabs.Tab): void {
+  void chrome.tabs.create({ url: viewerUrl(url), index: tab ? tab.index + 1 : undefined, openerTabId: tab?.id });
+}
+
+/**
+ * Opens Docvue's side panel in the tab's window, or runs `fallback` where it can't open. Chrome
+ * opens the panel only while it still counts the click or key press, so callers call this first,
+ * before any await.
+ */
+function openPanel(tab: chrome.tabs.Tab | undefined, fallback: () => void): void {
+  if (tab?.windowId === undefined || !chrome.sidePanel?.open) {
+    fallback();
+    return;
+  }
+  chrome.sidePanel.open({ windowId: tab.windowId }).catch(fallback);
+}
+
+/**
+ * Opens the side panel on a link's or photo's file: on `tool`, or with null on the file and every
+ * tool that takes it. Where the panel can't open, the file opens in Docvue's viewer instead, which
+ * has the same tools in its menu.
+ */
+function openFileInPanel(tool: ToolId | null, url: string, tab?: chrome.tabs.Tab): void {
+  const id = crypto.randomUUID();
+  openPanel(tab, () => {
+    void dropPanelRequest(id);
+    openViewerBeside(url, tab);
+  });
+  if (tab?.windowId !== undefined) void sendPanelRequest({ id, tool, url, windowId: tab.windowId, at: Date.now() });
+}
+
+const openHome = () => void chrome.tabs.create({ url: homeUrl() });
+
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId === 'open-link' && info.linkUrl) {
-    void chrome.tabs.create({ url: viewerUrl(info.linkUrl), index: tab ? tab.index + 1 : undefined, openerTabId: tab?.id });
-  } else if (info.menuItemId === 'open-page' && tab?.id && (info.pageUrl || tab.url)) {
-    void chrome.tabs.update(tab.id, { url: viewerUrl(info.pageUrl ?? tab.url!) });
-  } else if (info.menuItemId === 'open-home') {
-    void chrome.tabs.create({ url: homeUrl() });
+  const action = menuAction(info.menuItemId);
+  switch (action?.kind) {
+    case 'view': {
+      const url = action.target === 'link' ? info.linkUrl : (info.pageUrl ?? tab?.url);
+      if (!url) return;
+      // A link opens beside the page; a PDF page itself is replaced by Docvue.
+      if (action.target === 'page' && tab?.id !== undefined) void chrome.tabs.update(tab.id, { url: viewerUrl(url) });
+      else openViewerBeside(url, tab);
+      break;
+    }
+    case 'tools': {
+      const url = action.target === 'link' ? info.linkUrl : info.srcUrl;
+      if (url) openFileInPanel(action.tool, url, tab);
+      break;
+    }
+    case 'panel':
+      openPanel(tab, openHome);
+      break;
+    case 'home':
+      openHome();
+      break;
   }
 });
 
 chrome.commands.onCommand.addListener((command, tab) => {
-  if (command !== 'open-docsy') return;
-  // The shortcut opens the same side panel as the toolbar button. It must be called right away,
-  // while Chrome still counts the key press as a user gesture.
-  if (tab?.windowId !== undefined && chrome.sidePanel?.open) {
-    chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => void chrome.tabs.create({ url: homeUrl() }));
-  } else {
-    void chrome.tabs.create({ url: homeUrl() });
-  }
+  // The shortcut opens the same side panel as the toolbar button.
+  if (command === 'open-docsy') openPanel(tab, openHome);
 });
 
 /* ---------- "Open in Chrome's viewer" opt-out ---------- */

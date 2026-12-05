@@ -9,6 +9,8 @@ export interface Settings {
   openWebPdfs: boolean;
   /** file:// PDFs open in Docvue (needs "Allow access to file URLs"). */
   openLocalPdfs: boolean;
+  /** Docvue in every right-click menu (any link, photo or page), not only on links to documents. */
+  menuEverywhere: boolean;
   /** Word files open as pages (true) or as flowing text (false). */
   wordPageView: boolean;
   rememberPage: boolean;
@@ -21,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'system',
   openWebPdfs: true,
   openLocalPdfs: true,
+  menuEverywhere: true,
   wordPageView: true,
   rememberPage: true,
   pdfNight: false,
