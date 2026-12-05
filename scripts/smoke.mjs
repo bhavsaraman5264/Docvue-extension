@@ -154,7 +154,7 @@ await tool('lock', 'simple.pdf', async (page) => {
 {
   const run = await open(`${root}/home.html?settings=1`, 'settings-feedback');
   try {
-    await run.page.waitForFunction(() => document.body.innerText.includes('Share anonymous usage count'), { timeout: 10_000, polling: 200 });
+    await run.page.waitForFunction(() => document.body.innerText.includes('Help make Docvue better'), { timeout: 10_000, polling: 200 });
     await new Promise((done) => setTimeout(done, 5500)); // past the count's start delay
     const state = await run.page.evaluate(async () => ({
       usage: (await chrome.storage.local.get('usage')).usage,
@@ -164,7 +164,7 @@ await tool('lock', 'simple.pdf', async (page) => {
     const missing = ran.filter((kind) => !(state.usage?.tools?.[kind] >= 1));
     if (missing.length) run.errors.push(`not counted: ${missing.join(', ')}`);
     if (state.install !== 'development' || state.usage?.sentDay) run.errors.push(`developer copy sent a count (${state.install})`);
-    await run.page.evaluate(() => [...document.querySelectorAll('.dialog .btn')].find((node) => node.textContent.includes('Report a problem'))?.click());
+    await run.page.evaluate(() => [...document.querySelectorAll('.dialog button')].find((node) => node.textContent.includes('Report a problem'))?.click());
     await run.page.waitForFunction(() => [...document.querySelectorAll('.dialog h2')].some((node) => node.textContent === 'Help us improve'), { timeout: 10_000, polling: 200 });
     const labels = await run.page.evaluate(() => [...document.querySelectorAll('.dialog[open] .dialog-actions .btn')].map((node) => node.textContent.trim()));
     if (!labels.includes('Send') || labels.some((label) => /email/i.test(label))) run.errors.push(`report buttons: ${labels.join(', ')}`);

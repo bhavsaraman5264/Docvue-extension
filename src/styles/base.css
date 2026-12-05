@@ -2,30 +2,45 @@
  * Docvue design tokens. Same coffee palette as the Android app (ui/theme/Color.kt):
  * latte paper, espresso ink, strong colors only for file types and tools.
  */
+/*
+ * Docvue design tokens. Same coffee brand as the Android app (ui/theme/Color.kt), drawn the modern way:
+ * calm paper surfaces, hairline edges, soft shadows, and the coffee color saved for what you can press.
+ * Strong colors only for file types and tools.
+ */
 :root {
   color-scheme: light;
-  --bg: #f5ede3;
-  --surface: #f5ede3;
-  --surface-bright: #fff8f0;
-  --surface-container: #efe3d4;
-  --surface-high: #ebdfd0;
-  --on-surface: #3b2a20;
-  --on-surface-variant: #76604f;
+  --bg: #f7f2ec;
+  --surface: #f7f2ec;
+  --surface-bright: #fffdfa;
+  --surface-container: #efe7de;
+  --surface-high: #e6dbcf;
+  --on-surface: #2a1f18;
+  --on-surface-variant: #6e5d50;
   --primary: #6f4e37;
-  --on-primary: #fff8f0;
-  --primary-container: #ebdfd0;
-  --outline: #76604f;
-  --outline-variant: #dccbb8;
+  --on-primary: #fffaf5;
+  --primary-container: #efe4d8;
+  --outline: #8a7766;
+  --outline-variant: #e4d8cb;
+  /* Card and row edges: barely there, so content leads. */
+  --hairline: rgb(59 42 32 / 10%);
+  --hover: rgb(59 42 32 / 6%);
+  --pressed: rgb(59 42 32 / 11%);
   --error: #b3261e;
   --success: #1b7f3b;
-  --bar: #6f4e37;
-  --on-bar: #fff8f0;
-  --bar-quiet: #e6d5c3;
-  --reader-bg: #ede2d6;
+  /* Top bars: the page's own paper, frosted, with a hairline under it. */
+  --bar: rgb(247 242 236 / 82%);
+  --on-bar: var(--on-surface);
+  --bar-quiet: var(--on-surface-variant);
+  --bar-line: var(--hairline);
+  --bar-field: var(--surface-bright);
+  --segment-on: #fffdfa;
+  --switch-off: #d8ccbf;
+  --reader-bg: #ede4da;
   --star: #e8a200;
-  --scrim: rgb(23 16 12 / 45%);
-  --shadow: 0 1px 2px rgb(59 42 32 / 12%), 0 4px 16px rgb(59 42 32 / 10%);
-  --shadow-strong: 0 8px 32px rgb(23 16 12 / 28%);
+  --scrim: rgb(23 16 12 / 38%);
+  --shadow: 0 1px 2px rgb(42 31 24 / 5%), 0 2px 8px rgb(42 31 24 / 5%);
+  --shadow-hover: 0 2px 4px rgb(42 31 24 / 6%), 0 10px 28px rgb(42 31 24 / 10%);
+  --shadow-strong: 0 2px 8px rgb(23 16 12 / 10%), 0 24px 64px rgb(23 16 12 / 24%);
   --find: rgb(255 213 79 / 55%);
   --find-current: rgb(255 145 0 / 75%);
 
@@ -43,43 +58,51 @@
   --tone-plum: #7b3f8c;
   --tone-teal: #00796b;
 
-  --radius-s: 8px;
-  --radius-m: 12px;
+  --radius-s: 10px;
+  --radius-m: 14px;
   --radius-l: 18px;
-  --radius-xl: 28px;
+  --radius-xl: 24px;
   --space-xs: 4px;
   --space-s: 8px;
   --space-m: 16px;
   --space-l: 24px;
   --space-xl: 32px;
   --bar-height: 56px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
 
-  --font: 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', 'Nirmala UI', 'Noto Sans Devanagari', sans-serif;
+  --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', 'Nirmala UI', 'Noto Sans Devanagari', sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', 'Nirmala UI', 'Noto Sans Devanagari', sans-serif;
   --font-mono: 'Cascadia Mono', Consolas, 'Roboto Mono', 'Noto Sans Mono', monospace;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #17100c;
-  --surface: #1f1611;
-  --surface-bright: #2b1f18;
-  --surface-container: #2b1f18;
-  --surface-high: #3a2a21;
-  --on-surface: #f2e6d9;
-  --on-surface-variant: #c4ae9b;
-  --primary: #d7b899;
+  --bg: #14100d;
+  --surface: #14100d;
+  --surface-bright: #1e1814;
+  --surface-container: #261f1a;
+  --surface-high: #322820;
+  --on-surface: #f3e9df;
+  --on-surface-variant: #b5a292;
+  --primary: #dcbfa0;
   --on-primary: #2b1a12;
-  --primary-container: #3a2a21;
-  --outline: #c4ae9b;
-  --outline-variant: #3a2a21;
+  --primary-container: #342920;
+  --outline: #9c8878;
+  --outline-variant: #30271f;
+  --hairline: rgb(255 238 220 / 8%);
+  --hover: rgb(255 238 220 / 6%);
+  --pressed: rgb(255 238 220 / 11%);
   --error: #ffb4ab;
   --success: #81c995;
-  --bar: #4a3226;
-  --on-bar: #f5e6d3;
-  --bar-quiet: #d9c4b0;
-  --reader-bg: #17100c;
-  --scrim: rgb(0 0 0 / 60%);
-  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 16px rgb(0 0 0 / 30%);
+  --bar: rgb(20 16 13 / 80%);
+  --bar-field: var(--surface-container);
+  --segment-on: #3d3128;
+  --switch-off: #43372e;
+  --reader-bg: #14100d;
+  --scrim: rgb(0 0 0 / 55%);
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-hover: 0 2px 4px rgb(0 0 0 / 30%), 0 10px 28px rgb(0 0 0 / 35%);
+  --shadow-strong: 0 2px 8px rgb(0 0 0 / 30%), 0 24px 64px rgb(0 0 0 / 50%);
   --find: rgb(255 213 79 / 40%);
   --find-current: rgb(255 145 0 / 65%);
 
@@ -182,7 +205,14 @@ a {
 }
 
 ::selection {
-  background: rgb(111 78 55 / 30%);
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 ::highlight(docsy-find) {

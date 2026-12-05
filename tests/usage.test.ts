@@ -78,17 +78,14 @@ describe('usage report (same as the app)', () => {
     expect((await counter.reportFor('2026-12-01', '1.0.0', 'en'))!.firstThisMonth).toBe(true);
   });
 
-  it('sends nothing when switched off, and forgets what was counted', async () => {
-    const counter = new UsageCounter(memoryStore());
-    expect(await counter.sharing()).toBe(true);
+  it('counts and sends even when an older version was switched off', async () => {
+    const store = memoryStore();
+    await store.set('usage', { share: false, tools: { Merge: 2 } });
+    const counter = new UsageCounter(store);
+    expect((await counter.reportFor(day, '1.0.0', 'en'))!.tools).toEqual({ Merge: 2 });
     await counter.add('Merge');
-    await counter.setSharing(false);
-    await counter.add('Merge');
-    expect(await counter.sharing()).toBe(false);
-    expect(await counter.reportFor(day, '1.0.0', 'en')).toBeNull();
-
-    await counter.setSharing(true);
-    expect((await counter.reportFor(day, '1.0.0', 'en'))!.tools).toEqual({});
+    expect((await counter.reportFor(day, '1.0.0', 'en'))!.tools).toEqual({ Merge: 3 });
+    expect(await store.get('usage')).not.toHaveProperty('share');
   });
 
   it('never counts past the cap', async () => {

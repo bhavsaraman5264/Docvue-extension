@@ -115,6 +115,10 @@
 .docx-body section.docx {
   margin: 0 auto 16px !important;
   box-shadow: var(--shadow) !important;
+  /* Pages off screen skip layout and paint until scrolled near, so a long file opens fast.
+     Until then a page counts as an A4 page; once drawn, its real height is remembered. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 8.27in auto 11.69in;
 }
 
 /* Files without page settings still look like an A4 page. */
@@ -168,24 +172,34 @@
 
 .segmented {
   display: inline-flex;
+  gap: 2px;
   margin: 0 6px;
-  border: 1px solid rgb(255 255 255 / 35%);
-  border-radius: 999px;
-  overflow: hidden;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-container);
 }
 
 .segmented button {
-  padding: 4px 14px;
+  padding: 3px 12px;
   border: none;
+  border-radius: 7px;
   background: transparent;
   color: var(--bar-quiet);
   font-size: 13px;
   font-weight: 600;
+  transition:
+    background 140ms var(--ease),
+    color 140ms var(--ease);
+}
+
+.segmented button:hover {
+  color: var(--on-bar);
 }
 
 .segmented button[aria-pressed='true'] {
-  background: rgb(255 255 255 / 22%);
+  background: var(--segment-on);
   color: var(--on-bar);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
 }
 
 /* ---------- Plain text ---------- */
@@ -240,6 +254,8 @@
   flex: none;
   overflow: hidden;
   box-shadow: var(--shadow);
+  /* Slides off screen skip layout and paint until scrolled near. Their size is set inline, so nothing moves. */
+  content-visibility: auto;
   color: #000;
   font-family: Calibri, 'Segoe UI', Arial, 'Nirmala UI', sans-serif;
 }
@@ -508,6 +524,8 @@
     margin: 0 !important;
     box-shadow: none !important;
     break-after: page;
+    /* Every page prints, including ones never scrolled to. */
+    content-visibility: visible;
   }
 
   .reading-paper {

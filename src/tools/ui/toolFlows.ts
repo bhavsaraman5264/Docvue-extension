@@ -3,8 +3,7 @@ import { AppError } from '../../core/errors';
 import { formatBytes, renameWith } from '../../core/format';
 import { t, type MessageKey } from '../../core/i18n';
 import { chipGroup, note, passwordField, switchSetting, textField } from '../../ui/components';
-import { CleanSession } from '../convert/cleanScan';
-import { pageThumbnails, pdfToExcel, pdfToImages, pdfToText, pdfToWord } from '../convert/fromPdf';
+import type { CleanSession } from '../convert/cleanScan';
 import { runJob } from '../engine/client';
 import type { ToolResult } from '../engine/pdfOps';
 import { hasSize, type PhotoSpec } from '../engine/examPhoto';
@@ -15,6 +14,9 @@ import { CameraPanel } from './camera';
 import { cleanReview } from './cleanReview';
 import type { ToolFile } from './inputs';
 import { OrganizeGrid } from './organizeGrid';
+
+/** The PDF converters bring pdf.js and JSZip, so they load the first time one runs, not with the tool screen. */
+const converters = () => import('../convert/fromPdf');
 
 export interface FlowHost {
   files: ToolFile[];
@@ -196,7 +198,10 @@ function organizeFlow(): Flow {
       grid?.destroy();
       grid = new OrganizeGrid(file.pageCount, () => host.setReady((grid?.choices.length ?? 0) > 0));
       loader = new AbortController();
-      void pageThumbnails(pdfInput(file), 140, (index, url, landscape) => grid?.setThumb(index, url, landscape), loader.signal).catch(() => undefined);
+      const signal = loader.signal;
+      void converters()
+        .then(({ pageThumbnails }) => pageThumbnails(pdfInput(file), 140, (index, url, landscape) => grid?.setThumb(index, url, landscape), signal))
+        .catch(() => undefined);
       return h('div', { class: 'options' }, note(t('tool_organize_help')), grid.element);
     },
     run: (host, progress, signal) => runJob({ op: 'organize', input: pdfInput(first(host)), pages: grid?.choices ?? [] }, { onProgress: progress, signal }),
@@ -419,6 +424,7 @@ function cleanScanFlow(): Flow {
     },
     run: async (host, progress, signal) => {
       session?.close();
+      const { CleanSession } = await import('../convert/cleanScan');
       session = await CleanSession.start(pdfInput(first(host)), { fixes: [...fixes], blackWhite }, progress, signal);
       const open = session;
       return { files: [], notes: [], review: (finish) => cleanReview(open, finish) };
@@ -489,15 +495,15 @@ export function createFlow(id: ToolId): Flow {
     case 'organize':
       return organizeFlow();
     case 'pdf-to-word':
-      return { runLabel: 'tool_pdf_to_word', run: (host, progress, signal) => pdfToWord(pdfInput(first(host)), progress, signal) };
+      return { runLabel: 'tool_pdf_to_word', run: async (host, progress, signal) => (await converters()).pdfToWord(pdfInput(first(host)), progress, signal) };
     case 'pdf-to-excel':
-      return { runLabel: 'tool_pdf_to_excel', run: (host, progress, signal) => pdfToExcel(pdfInput(first(host)), progress, signal) };
+      return { runLabel: 'tool_pdf_to_excel', run: async (host, progress, signal) => (await converters()).pdfToExcel(pdfInput(first(host)), progress, signal) };
     case 'word-to-pdf':
       return wordToPdfFlow();
     case 'text-to-pdf':
       return textToPdfFlow();
     case 'pdf-to-text':
-      return { runLabel: 'tool_text', run: (host, progress, signal) => pdfToText(pdfInput(first(host)), progress, signal) };
+      return { runLabel: 'tool_text', run: async (host, progress, signal) => (await converters()).pdfToText(pdfInput(first(host)), progress, signal) };
     case 'scan':
       return photosFlow(true);
     case 'photos':
@@ -506,7 +512,7 @@ export function createFlow(id: ToolId): Flow {
       return {
         runLabel: 'tool_pdf_to_jpg',
         run: async (host, progress, signal) => {
-          const result = await pdfToImages(pdfInput(first(host)), progress, signal);
+          const result = await (await converters()).pdfToImages(pdfInput(first(host)), progress, signal);
           return { ...result, summary: t('tool_image_count', result.count, formatBytes(result.files[0]?.bytes.length ?? 0)) };
         },
       };

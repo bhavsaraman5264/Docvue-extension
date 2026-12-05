@@ -1,13 +1,18 @@
-import JSZip from 'jszip';
 import { detectType, typeFromZipEntries, type DocumentType } from '../core/detect';
 import { AppError, PasswordRequired } from '../core/errors';
 import { readBytes } from '../core/files';
 import { t } from '../core/i18n';
+import { loadOffice, loadPdfjs, loadZip } from '../core/libraries';
 import { timed } from '../core/log';
 import type { Settings } from '../core/settings';
-import { openOle, type OfficeContent } from '../office/officeFile';
-import { openPdf } from '../pdf/pdfjs';
+import type { OfficeContent } from '../office/officeFile';
 import type { DocumentView, ViewHost } from './types';
+
+/** The kind of Office file a ZIP is, from the folders inside. */
+async function zipType(bytes: Uint8Array): Promise<DocumentType> {
+  const JSZip = await loadZip();
+  return typeFromZipEntries(Object.keys((await JSZip.loadAsync(bytes)).files));
+}
 
 /** How the shell asks the user for a password. Resolves with the view once it opens. */
 export type AskPassword = (options: { smart: boolean; wrongAtStart: boolean; tryPassword: (password: string) => Promise<boolean> }) => void;
@@ -30,7 +35,7 @@ export async function detectBlob(blob: Blob, name: string): Promise<{ type: Docu
   let type = detectType(bytes.subarray(0, 1024), name, blob.type);
   if (type === 'zip') {
     try {
-      type = typeFromZipEntries(Object.keys((await JSZip.loadAsync(bytes)).files));
+      type = await zipType(bytes);
     } catch {
       type = 'unknown';
     }
@@ -82,7 +87,8 @@ async function openTyped(type: DocumentType, bytes: Uint8Array, context: OpenCon
 }
 
 async function openPdfView(bytes: Uint8Array, context: OpenContext): Promise<DocumentView | null> {
-  const { createPdfView } = await import('./pdfView');
+  // Both download at once.
+  const [{ createPdfView }, { openPdf }] = await Promise.all([import('./pdfView'), loadPdfjs()]);
   try {
     const pdf = await timed('open', 'pdf', () => openPdf(bytes));
     return await createPdfView(pdf, context.host, context.settings);
@@ -139,14 +145,13 @@ async function viewForOffice(content: OfficeContent, context: OpenContext): Prom
     }
     case 'sheet':
       return openSheet(content.bytes, 'xls', context, content.password);
-    case 'package': {
-      const names = Object.keys((await JSZip.loadAsync(content.bytes)).files);
-      return openTyped(typeFromZipEntries(names), content.bytes, context);
-    }
+    case 'package':
+      return openTyped(await zipType(content.bytes), content.bytes, context);
   }
 }
 
 async function openOleView(bytes: Uint8Array, context: OpenContext): Promise<DocumentView | null> {
+  const { openOle } = await loadOffice();
   const result = await openOle(bytes);
   if (result.kind === 'ready') return viewForOffice(result.content, context);
   if (result.kind === 'password-unsupported') throw new AppError('error_office_password');

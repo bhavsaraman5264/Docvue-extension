@@ -1,4 +1,4 @@
-/* ---------- Top bar (coffee in both themes, like the app) ---------- */
+/* ---------- Top bar: the page's paper, frosted, with a hairline under it ---------- */
 .topbar {
   position: sticky;
   top: 0;
@@ -10,14 +10,18 @@
   padding: 0 var(--space-s);
   background: var(--bar);
   color: var(--on-bar);
+  border-bottom: 1px solid var(--bar-line);
+  backdrop-filter: saturate(160%) blur(18px);
 }
 
 .topbar .title {
   flex: 1;
   min-width: 0;
   margin: 0 var(--space-s);
-  font-size: 18px;
+  font-family: var(--font-display);
+  font-size: 17px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -34,12 +38,13 @@
   color: var(--on-bar);
 }
 
-.topbar .icon-btn:hover {
-  background: rgb(255 255 255 / 12%);
+.topbar .icon-btn:hover:not(:disabled) {
+  background: var(--hover);
 }
 
 .topbar .icon-btn[aria-pressed='true'] {
-  background: rgb(255 255 255 / 22%);
+  background: var(--primary-container);
+  color: var(--primary);
 }
 
 .brand {
@@ -49,16 +54,17 @@
   margin-left: var(--space-s);
   color: var(--on-bar);
   text-decoration: none;
-  font-size: 20px;
+  font-family: var(--font-display);
+  font-size: 19px;
   font-weight: 700;
-  letter-spacing: 0.2px;
+  letter-spacing: -0.015em;
 }
 
 .brand .logo-tile {
   display: block;
-  width: 34px;
-  height: 34px;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 25%));
+  width: 32px;
+  height: 32px;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 18%));
 }
 
 .spacer {
@@ -79,10 +85,11 @@
   font-size: 14px;
   white-space: nowrap;
   transition:
-    background 100ms ease-out,
-    box-shadow 100ms ease-out,
-    transform 80ms ease-out,
-    opacity 100ms ease-out;
+    background 140ms var(--ease),
+    box-shadow 140ms var(--ease),
+    filter 140ms var(--ease),
+    transform 100ms var(--ease),
+    opacity 140ms var(--ease);
 }
 
 .btn:not(:disabled):active,
@@ -101,7 +108,8 @@
 }
 
 .btn-filled:not(:disabled):hover {
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-hover);
+  filter: brightness(1.06);
 }
 
 .btn-filled:not(:disabled):active {
@@ -114,18 +122,18 @@
 }
 
 .btn-tonal:not(:disabled):hover {
-  background: var(--outline-variant);
+  background: color-mix(in srgb, var(--primary) 16%, var(--primary-container));
 }
 
 .btn-outlined {
   background: transparent;
   color: var(--primary);
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--hairline);
 }
 
 .btn-outlined:not(:disabled):hover,
 .btn-text:not(:disabled):hover {
-  background: var(--primary-container);
+  background: var(--hover);
 }
 
 .btn-text {
@@ -154,11 +162,15 @@
   border-radius: 50%;
   background: transparent;
   color: var(--on-surface-variant);
-  transition: background 120ms;
+  transition:
+    background 140ms var(--ease),
+    color 140ms var(--ease),
+    transform 100ms var(--ease);
 }
 
 .icon-btn:hover:not(:disabled) {
-  background: var(--primary-container);
+  background: var(--hover);
+  color: var(--on-surface);
 }
 
 .icon-btn:disabled {
@@ -174,34 +186,33 @@
 /* ---------- Tabs ---------- */
 .tabs {
   display: flex;
-  gap: var(--space-xs);
-  padding: 0 var(--space-m);
-  background: var(--bar);
+  gap: 4px;
+  padding: 0 var(--space-m) 10px;
   overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .tab {
-  position: relative;
-  padding: 12px 18px;
+  padding: 6px 16px;
   border: none;
+  border-radius: 999px;
   background: transparent;
   color: var(--bar-quiet);
+  font-size: 14px;
   font-weight: 600;
+  transition:
+    background 140ms var(--ease),
+    color 140ms var(--ease);
 }
 
-.tab[aria-selected='true'] {
+.tab:hover {
+  background: var(--hover);
   color: var(--on-bar);
 }
 
-.tab[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 0;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--on-bar);
+.tab[aria-selected='true'] {
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 /* ---------- Chips ---------- */
@@ -217,22 +228,67 @@
   gap: 6px;
   min-height: 34px;
   padding: 0 14px;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-s);
-  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--surface-bright);
+  color: var(--on-surface-variant);
   font-size: 14px;
   font-weight: 500;
+  transition:
+    background 140ms var(--ease),
+    color 140ms var(--ease),
+    border-color 140ms var(--ease),
+    box-shadow 140ms var(--ease);
+}
+
+.chip:hover {
+  color: var(--on-surface);
+  border-color: color-mix(in srgb, var(--primary) 30%, transparent);
 }
 
 .chip[aria-pressed='true'] {
   background: var(--primary-container);
-  border-color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
   color: var(--on-surface);
 }
 
 .chip[aria-pressed='true']::before {
   content: '✓';
   font-weight: 700;
+  color: var(--primary);
+}
+
+/* One of a few choices (theme, language, sizes): a segmented control. */
+.chips[role='radiogroup'] {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface-container);
+}
+
+.chips[role='radiogroup'] .chip {
+  min-height: 32px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+}
+
+.chips[role='radiogroup'] .chip:hover {
+  background: var(--hover);
+}
+
+.chips[role='radiogroup'] .chip[aria-pressed='true'] {
+  background: var(--segment-on);
+  color: var(--on-surface);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 10%), 0 1px 6px rgb(0 0 0 / 6%);
+}
+
+.chips[role='radiogroup'] .chip[aria-pressed='true']::before {
+  content: none;
 }
 
 /* ---------- Fields ---------- */
@@ -253,28 +309,31 @@
   width: 100%;
   min-height: 44px;
   padding: 10px 14px;
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-s);
   background: var(--surface-bright);
   outline: none;
+  transition:
+    border-color 140ms var(--ease),
+    box-shadow 140ms var(--ease);
 }
 
 .input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
 }
 
 .input-with-action {
   display: flex;
   align-items: center;
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-s);
   background: var(--surface-bright);
 }
 
 .input-with-action:focus-within {
   border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
 }
 
 .input-with-action .input {
@@ -303,7 +362,9 @@
 
 .setting .hint {
   display: block;
+  margin-top: 2px;
   font-size: 13px;
+  line-height: 1.45;
   color: var(--on-surface-variant);
 }
 
@@ -311,50 +372,55 @@
   appearance: none;
   position: relative;
   flex: none;
-  width: 52px;
-  height: 32px;
+  width: 44px;
+  height: 26px;
   margin: 0;
-  border: 2px solid var(--outline);
-  border-radius: 16px;
-  background: var(--surface-high);
+  border: none;
+  border-radius: 999px;
+  background: var(--switch-off);
   cursor: pointer;
-  transition: background 150ms;
+  transition: background 200ms var(--ease);
 }
 
 .switch::after {
   content: '';
   position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--outline);
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
   transition:
-    transform 150ms,
-    width 150ms,
-    height 150ms;
+    transform 220ms var(--ease),
+    width 160ms var(--ease);
 }
 
 .switch:checked {
   background: var(--primary);
-  border-color: var(--primary);
 }
 
 .switch:checked::after {
-  top: 2px;
-  left: 2px;
-  width: 24px;
-  height: 24px;
-  transform: translateX(20px);
+  transform: translateX(18px);
   background: var(--on-primary);
+}
+
+/* The thumb stretches a little while pressed. */
+.switch:active::after {
+  width: 24px;
+}
+
+.switch:checked:active::after {
+  transform: translateX(14px);
 }
 
 /* ---------- Cards and lists ---------- */
 .card {
   background: var(--surface-bright);
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
 }
 
 .badge {
@@ -404,7 +470,7 @@
 
 .file-row:hover,
 .file-row:focus-visible {
-  background: var(--surface-container);
+  background: var(--hover);
 }
 
 .file-row .meta {
@@ -484,15 +550,27 @@ dialog.dialog {
   width: min(520px, calc(100vw - 32px));
   max-height: calc(100vh - 48px);
   padding: 0;
-  border: none;
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-xl);
-  background: var(--surface-bright);
+  background: var(--surface);
   color: var(--on-surface);
   box-shadow: var(--shadow-strong);
 }
 
+dialog.dialog[open] {
+  animation: dialog-in 200ms var(--ease);
+}
+
 dialog.dialog::backdrop {
   background: var(--scrim);
+  backdrop-filter: blur(3px);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
 }
 
 .dialog-body {
@@ -504,7 +582,8 @@ dialog.dialog::backdrop {
 
 .dialog-body h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 21px;
+  font-weight: 700;
 }
 
 .dialog-actions {
@@ -520,7 +599,8 @@ dialog.dialog::backdrop {
   z-index: 100;
   min-width: 220px;
   max-width: 320px;
-  padding: 6px 0;
+  padding: 6px;
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-m);
   background: var(--surface-bright);
   color: var(--on-surface);
@@ -532,8 +612,9 @@ dialog.dialog::backdrop {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 10px 16px;
+  padding: 9px 12px;
   border: none;
+  border-radius: var(--radius-s);
   background: transparent;
   text-align: left;
   font-size: 14px;
@@ -541,7 +622,7 @@ dialog.dialog::backdrop {
 
 .menu-item:hover,
 .menu-item:focus-visible {
-  background: var(--surface-container);
+  background: var(--hover);
   outline: none;
 }
 
@@ -558,17 +639,15 @@ dialog.dialog::backdrop {
 
 .menu-sep {
   height: 1px;
-  margin: 6px 0;
-  background: var(--outline-variant);
+  margin: 6px 4px;
+  background: var(--hairline);
 }
 
 .menu-label {
-  padding: 8px 16px 4px;
+  padding: 8px 12px 4px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--on-surface-variant);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 /* ---------- Toast ---------- */
@@ -588,13 +667,13 @@ dialog.dialog::backdrop {
 .toast {
   max-width: min(560px, calc(100vw - 32px));
   padding: 12px 18px;
-  border-radius: var(--radius-s);
-  background: #2b1f18;
-  color: #f2e6d9;
+  border-radius: var(--radius-m);
+  background: #2a1f18;
+  color: #f7efe6;
   box-shadow: var(--shadow-strong);
   font-size: 14px;
   pointer-events: auto;
-  animation: toast-in 160ms ease-out;
+  animation: toast-in 220ms var(--ease);
 }
 
 @keyframes toast-in {
@@ -607,7 +686,7 @@ dialog.dialog::backdrop {
 /* ---------- Progress ---------- */
 .progress {
   height: 6px;
-  border-radius: 3px;
+  border-radius: 999px;
   background: var(--surface-high);
   overflow: hidden;
 }
@@ -637,7 +716,7 @@ dialog.dialog::backdrop {
 .spinner {
   width: 40px;
   height: 40px;
-  border: 4px solid var(--surface-high);
+  border: 3px solid var(--surface-high);
   border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
@@ -678,8 +757,172 @@ dialog.dialog::backdrop {
 
 .kbd {
   padding: 1px 6px;
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--hairline);
   border-radius: 4px;
   font-family: var(--font-mono);
   font-size: 12px;
+}
+
+/* ---------- Settings dialog: grouped cards, like a phone's settings ---------- */
+dialog.settings-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.settings-dialog .dialog-body {
+  gap: 20px;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -6px -8px -6px 0;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-group-title {
+  margin: 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-l);
+  background: var(--surface-bright);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.settings-card > * + * {
+  border-top: 1px solid var(--hairline);
+}
+
+.settings-card .setting {
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: background 140ms var(--ease);
+}
+
+.settings-card .setting:hover {
+  background: var(--hover);
+}
+
+.settings-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 12px 12px 12px 16px;
+}
+
+.settings-choice-label {
+  font-weight: 500;
+}
+
+/* Sits right under the switch it belongs to, so no line between them. */
+.settings-card .settings-extra {
+  margin-top: -8px;
+  padding: 0 16px 14px;
+  border-top: none;
+}
+
+.settings-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px 11px 12px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-weight: 500;
+  transition: background 140ms var(--ease);
+}
+
+.settings-link:hover {
+  background: var(--hover);
+}
+
+.settings-link .text {
+  flex: 1;
+}
+
+.settings-link > .icon:last-child {
+  color: var(--on-surface-variant);
+}
+
+.settings-link-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+
+.settings-link-icon[data-tone='orange'] {
+  --tone: var(--tone-orange);
+}
+
+.settings-link-icon[data-tone='blue'] {
+  --tone: var(--tone-blue);
+}
+
+.settings-link-icon[data-tone='red'] {
+  --tone: var(--tone-red);
+}
+
+.settings-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--success) 9%, transparent);
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.settings-privacy .icon {
+  margin-top: 1px;
+  color: var(--success);
+}
+
+.settings-privacy strong {
+  color: var(--on-surface);
+}
+
+.settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -4px 0 0 -12px;
+}
+
+.settings-meta {
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+
+dialog.dialog:focus {
+  outline: none;
+}
+
+/* Buttons reset their border, so the line between link rows is set here. */
+.settings-card > .settings-link + .settings-link {
+  border-top: 1px solid var(--hairline);
 }

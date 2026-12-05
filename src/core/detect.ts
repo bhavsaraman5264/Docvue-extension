@@ -53,24 +53,73 @@ function isWebp(head: Uint8Array): boolean {
   return startsWith(head, [0x52, 0x49, 0x46, 0x46]) && startsWith(head, [0x57, 0x45, 0x42, 0x50], 8);
 }
 
+/* ---------- Kinds of file ---------- */
+
+/** The short colored labels in lists, the same as the app. Anything else is "FILE". */
+export type FileLabel = 'PDF' | 'DOC' | 'XLS' | 'PPT' | 'CSV' | 'TXT' | 'JPG';
+
+export interface FileKind {
+  label: FileLabel;
+  /** What `detectType` can say about this kind's bytes. */
+  types: readonly DocumentType[];
+  /**
+   * Name endings. The first ones line up with `types`: that is the ending given to a file of that
+   * type whose name doesn't say what it is ("download" that is really a .docx).
+   */
+  extensions: readonly string[];
+  /** Server and file picker types, besides the endings. */
+  mimes: readonly string[];
+}
+
+/**
+ * Every kind of file Docvue knows, in one place. Labels, guesses from a name, file pickers, what
+ * each tool takes, the right-click menu and the names of downloaded files are all read from here,
+ * so supporting a new kind of file starts and mostly ends with one line in this table.
+ */
+export const FILE_KINDS: readonly FileKind[] = [
+  { label: 'PDF', types: ['pdf'], extensions: ['pdf'], mimes: ['application/pdf'] },
+  { label: 'DOC', types: ['docx', 'doc'], extensions: ['docx', 'doc', 'docm'], mimes: [] },
+  { label: 'XLS', types: ['xlsx', 'xls'], extensions: ['xlsx', 'xls', 'xlsm'], mimes: [] },
+  { label: 'PPT', types: ['pptx', 'ppt'], extensions: ['pptx', 'ppt', 'ppsx'], mimes: [] },
+  { label: 'CSV', types: ['csv'], extensions: ['csv', 'tsv'], mimes: ['text/csv', 'text/tab-separated-values'] },
+  { label: 'TXT', types: ['text'], extensions: ['txt', 'text', 'log', 'md', 'json', 'xml'], mimes: ['text/plain'] },
+  { label: 'JPG', types: ['image'], extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'], mimes: ['image/*'] },
+];
+
+const KIND_BY_LABEL = new Map(FILE_KINDS.map((kind) => [kind.label, kind]));
+const KIND_BY_EXTENSION = new Map(FILE_KINDS.flatMap((kind) => kind.extensions.map((extension) => [extension, kind] as const)));
+const KIND_BY_TYPE = new Map(FILE_KINDS.flatMap((kind) => kind.types.map((type) => [type, kind] as const)));
+
+export function fileKind(label: FileLabel): FileKind {
+  return KIND_BY_LABEL.get(label)!;
+}
+
+/** For a file picker: every ending and type of these kinds. */
+export function acceptFor(labels: readonly FileLabel[]): string {
+  const kinds = labels.map(fileKind);
+  return [...kinds.flatMap((kind) => kind.extensions.map((extension) => `.${extension}`)), ...kinds.flatMap((kind) => kind.mimes)].join(',');
+}
+
+/* ---------- What a file is ---------- */
+
+/** Office files are ZIPs. Without the right name, the server's type can still tell them apart. */
+const OFFICE_ZIPS: Array<{ label: FileLabel; type: DocumentType; mime: string }> = [
+  { label: 'DOC', type: 'docx', mime: 'wordprocessingml' },
+  { label: 'XLS', type: 'xlsx', mime: 'spreadsheetml' },
+  { label: 'PPT', type: 'pptx', mime: 'presentationml' },
+];
+
 /** Bytes win over the name: a `.csv` that is really a PDF opens as a PDF. */
 export function detectType(head: Uint8Array, name = '', mime = ''): DocumentType {
   if (head.length === 0) return 'empty';
-  const extension = extensionOf(name);
+  const named = KIND_BY_EXTENSION.get(extensionOf(name))?.label;
   if (containsWithin(head, PDF_MAGIC, PDF_HEADER_WINDOW)) return 'pdf';
   if (startsWith(head, OLE_MAGIC)) return 'ole';
-  if (startsWith(head, ZIP_MAGIC)) return zipType(extension, mime);
+  if (startsWith(head, ZIP_MAGIC)) return OFFICE_ZIPS.find((office) => named === office.label || mime.includes(office.mime))?.type ?? 'zip';
   if (IMAGE_MAGICS.some((magic) => startsWith(head, magic)) || isWebp(head)) return 'image';
   if (looksBinary(head)) return 'unknown';
-  if (extension === 'csv' || extension === 'tsv' || mime === 'text/csv' || mime === 'text/tab-separated-values') return 'csv';
+  if (named === 'CSV' || fileKind('CSV').mimes.includes(mime)) return 'csv';
   return 'text';
-}
-
-function zipType(extension: string, mime: string): DocumentType {
-  if (extension === 'docx' || extension === 'docm' || mime.includes('wordprocessingml')) return 'docx';
-  if (extension === 'xlsx' || extension === 'xlsm' || mime.includes('spreadsheetml')) return 'xlsx';
-  if (extension === 'pptx' || extension === 'ppsx' || mime.includes('presentationml')) return 'pptx';
-  return 'zip';
 }
 
 /** Office ZIP with no useful name or MIME: the folder inside tells the type. */
@@ -83,43 +132,21 @@ export function typeFromZipEntries(names: Iterable<string>): DocumentType {
   return 'unknown';
 }
 
-/** Short colored label used in lists, same as the app: PDF, DOC, XLS, PPT, TXT, CSV, JPG. */
-export function typeLabel(type: DocumentType): string {
-  switch (type) {
-    case 'pdf':
-      return 'PDF';
-    case 'docx':
-    case 'doc':
-      return 'DOC';
-    case 'xlsx':
-    case 'xls':
-      return 'XLS';
-    case 'pptx':
-    case 'ppt':
-      return 'PPT';
-    case 'csv':
-      return 'CSV';
-    case 'text':
-      return 'TXT';
-    case 'image':
-      return 'JPG';
-    default:
-      return 'FILE';
-  }
+/** Short colored label used in lists: PDF, DOC, XLS, PPT, CSV, TXT, JPG, or FILE. */
+export function typeLabel(type: DocumentType): FileLabel | 'FILE' {
+  return KIND_BY_TYPE.get(type)?.label ?? 'FILE';
 }
 
-/** Guess from the name only, for links we have not downloaded yet. */
-export function labelFromName(name: string): string {
-  const extension = extensionOf(name);
-  if (extension === 'pdf') return 'PDF';
-  if (['doc', 'docx', 'docm', 'rtf'].includes(extension)) return 'DOC';
-  if (['xls', 'xlsx', 'xlsm'].includes(extension)) return 'XLS';
-  if (['ppt', 'pptx', 'ppsx'].includes(extension)) return 'PPT';
-  if (['csv', 'tsv'].includes(extension)) return 'CSV';
-  if (['txt', 'log', 'md', 'json', 'xml'].includes(extension)) return 'TXT';
-  if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'].includes(extension)) return 'JPG';
-  return 'FILE';
+/** Guess from the name only, when the bytes can't tell. */
+export function labelFromName(name: string): FileLabel | 'FILE' {
+  return KIND_BY_EXTENSION.get(extensionOf(name))?.label ?? 'FILE';
 }
 
-export const OPENABLE_ACCEPT =
-  '.pdf,.doc,.docx,.docm,.xls,.xlsx,.xlsm,.csv,.tsv,.ppt,.pptx,.ppsx,.txt,.log,.md,.json,.xml,application/pdf,text/*';
+/** The ending Docvue gives a file of this type: "docx", "doc", "txt", ... Null when it has no kind. */
+export function extensionForType(type: DocumentType): string | null {
+  const kind = KIND_BY_TYPE.get(type);
+  return kind ? kind.extensions[kind.types.indexOf(type)] : null;
+}
+
+/** Every file Docvue can open, for the file pickers. */
+export const OPENABLE_ACCEPT = acceptFor(FILE_KINDS.map((kind) => kind.label));

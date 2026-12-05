@@ -46,19 +46,21 @@
   align-items: center;
   gap: var(--space-m);
   padding: 40px var(--space-m);
-  border: 2px dashed var(--outline-variant);
+  border: 1.5px dashed color-mix(in srgb, var(--primary) 28%, transparent);
   border-radius: var(--radius-xl);
   background: var(--surface-bright);
   color: var(--primary);
   text-align: center;
   cursor: pointer;
-  transition: border-color 120ms;
+  transition:
+    border-color 160ms var(--ease),
+    background 160ms var(--ease);
 }
 
 .tool-drop:hover,
 body.dragging-file .tool-drop {
   border-color: var(--primary);
-  background: var(--surface-container);
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface-bright));
 }
 
 .recent-picks {
@@ -146,9 +148,10 @@ body.dragging-file .tool-drop {
   flex-direction: column;
   gap: 12px;
   padding: var(--space-m);
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-l);
   background: var(--surface-bright);
+  box-shadow: var(--shadow);
 }
 
 .tool-actions {
@@ -289,9 +292,10 @@ body.dragging-file .tool-drop {
   align-items: center;
   gap: 6px;
   padding: 8px;
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-m);
   background: var(--surface-bright);
+  box-shadow: var(--shadow);
 }
 
 .photo-tile img {

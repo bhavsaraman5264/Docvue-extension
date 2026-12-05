@@ -6,7 +6,7 @@ import { AppError, messageKeyOf } from '../core/errors';
 import { downloadBlob, pickFiles } from '../core/files';
 import { formatBytes } from '../core/format';
 import { t } from '../core/i18n';
-import { addLocalFile, addUrl, fetchUrl, getRecent, grantAccess, nameFromUrl, NeedsPermission, resolveFile } from '../core/library';
+import { addLocalFile, addUrl, fetchLinked, getRecent, grantAccess, NeedsPermission, resolveFile } from '../core/library';
 import { log } from '../core/log';
 import { openPage, urls } from '../core/nav';
 import { isExtension } from '../core/platform';
@@ -214,10 +214,7 @@ async function resolveSource(): Promise<Source> {
     };
   }
   if (url) {
-    const blob = await fetchUrl(url);
-    const name = nameFromUrl(url);
-    const head = new Uint8Array(await blob.slice(0, 1024).arrayBuffer());
-    const label = typeLabel(detectType(head, name, blob.type));
+    const { blob, name, label } = await fetchLinked(url);
     const recent = await addUrl(url, name, blob.size, label).catch(() => undefined);
     return { blob, name, readingKey: `url:${url}`, label, recentId: recent?.id, url };
   }

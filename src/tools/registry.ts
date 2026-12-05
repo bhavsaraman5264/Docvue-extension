@@ -1,3 +1,4 @@
+import { acceptFor, type FileLabel } from '../core/detect';
 import type { MessageKey } from '../core/i18n';
 import type { IconName } from '../ui/icons';
 import type { PhotoSpec } from './engine/examPhoto';
@@ -42,13 +43,31 @@ export interface ToolInfo {
   flow?: [string, string];
   /** The most files the tool takes, e.g. a card has two sides. */
   maxFiles?: number;
+  /**
+   * Offered for a file the user already has: the viewer's menu, the side panel, the right-click menu.
+   * Off for tools that start from the camera or need both sides of a card.
+   */
+  forOneFile: boolean;
 }
 
-export const TOOL_INPUTS: Record<ToolInput, { accept: string; label: string; mimes: string[] }> = {
-  pdf: { accept: '.pdf,application/pdf', label: 'PDF', mimes: ['application/pdf'] },
-  word: { accept: '.docx,.doc,.docm', label: 'DOC', mimes: [] },
-  text: { accept: '.txt,.text,.log,.md,.csv,text/plain', label: 'TXT', mimes: ['text/plain'] },
-  image: { accept: 'image/*', label: 'JPG', mimes: [] },
+export interface ToolInputInfo {
+  /** Shown on the tool screen, e.g. "Drop a PDF here". */
+  label: FileLabel;
+  /** The kinds of file it takes (see FILE_KINDS). */
+  takes: readonly FileLabel[];
+  /** For the file picker. */
+  accept: string;
+}
+
+function input(...takes: [FileLabel, ...FileLabel[]]): ToolInputInfo {
+  return { label: takes[0], takes, accept: acceptFor(takes) };
+}
+
+export const TOOL_INPUTS: Record<ToolInput, ToolInputInfo> = {
+  pdf: input('PDF'),
+  word: input('DOC'),
+  text: input('TXT', 'CSV'),
+  image: input('JPG'),
 };
 
 export const TOOL_GROUP_TITLES: Record<ToolGroup, MessageKey> = {
@@ -57,8 +76,8 @@ export const TOOL_GROUP_TITLES: Record<ToolGroup, MessageKey> = {
   photo: 'tools_group_photo',
 };
 
-function tool(info: Omit<ToolInfo, 'multiple' | 'input'> & { input?: ToolInput; multiple?: boolean }): ToolInfo {
-  return { input: 'pdf', multiple: false, ...info };
+function tool(info: Omit<ToolInfo, 'multiple' | 'input' | 'forOneFile'> & Partial<Pick<ToolInfo, 'multiple' | 'input' | 'forOneFile'>>): ToolInfo {
+  return { input: 'pdf', multiple: false, forOneFile: true, ...info };
 }
 
 export const TOOLS: readonly ToolInfo[] = [
@@ -76,9 +95,9 @@ export const TOOLS: readonly ToolInfo[] = [
   tool({ id: 'word-to-pdf', title: 'tool_word_to_pdf', hint: 'tool_word_to_pdf_hint', icon: 'description', group: 'convert', tone: 'teal', input: 'word', flow: ['DOC', 'PDF'] }),
   tool({ id: 'text-to-pdf', title: 'tool_text_to_pdf', hint: 'tool_text_to_pdf_hint', icon: 'description', group: 'convert', tone: 'teal', input: 'text', flow: ['TXT', 'PDF'] }),
   tool({ id: 'pdf-to-text', title: 'tool_text', hint: 'tool_text_hint', icon: 'description', group: 'convert', tone: 'teal', flow: ['PDF', 'TXT'] }),
-  tool({ id: 'scan', title: 'tool_scan', hint: 'tool_scan_hint', icon: 'camera', group: 'photo', tone: 'green', input: 'image', multiple: true }),
+  tool({ id: 'scan', title: 'tool_scan', hint: 'tool_scan_hint', icon: 'camera', group: 'photo', tone: 'green', input: 'image', multiple: true, forOneFile: false }),
   tool({ id: 'clean-scan', title: 'tool_clean_scan', hint: 'tool_clean_scan_hint', icon: 'clean', group: 'photo', tone: 'green' }),
-  tool({ id: 'id-card', title: 'tool_id_card', hint: 'tool_id_card_hint', icon: 'id_card', group: 'photo', tone: 'plum', input: 'image', multiple: true, maxFiles: 2 }),
+  tool({ id: 'id-card', title: 'tool_id_card', hint: 'tool_id_card_hint', icon: 'id_card', group: 'photo', tone: 'plum', input: 'image', multiple: true, maxFiles: 2, forOneFile: false }),
   tool({ id: 'photos', title: 'tool_photos', hint: 'tool_photos_hint', icon: 'image', group: 'photo', tone: 'teal', input: 'image', multiple: true, flow: ['JPG', 'PDF'] }),
   tool({ id: 'pdf-to-jpg', title: 'tool_pdf_to_jpg', hint: 'tool_pdf_to_jpg_hint', icon: 'image', group: 'photo', tone: 'teal', flow: ['PDF', 'JPG'] }),
   tool({ id: 'shrink-photo', title: 'tool_shrink_photo', hint: 'tool_shrink_photo_hint', icon: 'compress', group: 'photo', tone: 'orange', input: 'image' }),
@@ -121,14 +140,17 @@ export function comparesSize(id: ToolId): boolean {
   return id === 'compress' || id === 'shrink-photo';
 }
 
-/** Tools offered from the viewer's menu for an open file of this label. */
+/** Tools offered for a file of this label: in the viewer's menu, the side panel and the right-click menu. */
 export function toolsForLabel(label: string): ToolInfo[] {
-  if (label === 'PDF') return TOOLS.filter((item) => item.input === 'pdf');
-  if (label === 'DOC') return TOOLS.filter((item) => item.input === 'word');
-  if (label === 'TXT' || label === 'CSV') return TOOLS.filter((item) => item.input === 'text');
-  // Scan needs the camera, and a card needs both sides, so neither is offered for one photo on disk.
-  if (label === 'JPG') return TOOLS.filter((item) => item.input === 'image' && item.id !== 'scan' && item.id !== 'id-card');
-  return [];
+  return TOOLS.filter((item) => item.forOneFile && (TOOL_INPUTS[item.input].takes as readonly string[]).includes(label));
+}
+
+/**
+ * Whether a tool takes a file of this label. A tool picked from a link's right-click menu only knew
+ * the link's address; once the file is downloaded, its bytes may say it is something else.
+ */
+export function toolTakes(id: ToolId, label: string): boolean {
+  return toolsForLabel(label).some((item) => item.id === id);
 }
 
 const BYTES_KB = 1024;

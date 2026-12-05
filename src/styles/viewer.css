@@ -27,7 +27,7 @@
   width: 1px;
   height: 24px;
   margin: 0 6px;
-  background: rgb(255 255 255 / 22%);
+  background: var(--bar-line);
 }
 
 .page-box {
@@ -44,9 +44,9 @@
   width: 52px;
   height: 30px;
   padding: 0 6px;
-  border: 1px solid rgb(255 255 255 / 30%);
-  border-radius: 6px;
-  background: rgb(0 0 0 / 18%);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--bar-field);
   color: var(--on-bar);
   text-align: center;
   outline: none;
@@ -61,7 +61,7 @@
   height: 32px;
   padding: 0 6px;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--on-bar);
   font-size: 14px;
@@ -70,7 +70,7 @@
 }
 
 .zoom-label:hover {
-  background: rgb(255 255 255 / 12%);
+  background: var(--hover);
 }
 
 .find-bar {

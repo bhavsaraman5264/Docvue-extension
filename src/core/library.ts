@@ -1,6 +1,7 @@
 import { dbDelete, dbGet, dbGetAll, dbKeys, dbPut, dbReplaceAll } from './db';
 import { detectType, labelFromName, typeLabel } from './detect';
 import { AppError } from './errors';
+import { checkLinkHead, LINK_HEAD_BYTES, linkedName, nameFromDisposition } from './linkFile';
 import {
   deduped,
   identityOf,
@@ -218,8 +219,8 @@ export async function resolveFile(id: string): Promise<ResolvedFile> {
   }
 }
 
-/** Downloads a web or local (file://) address. Extension pages may fetch any origin. */
-export async function fetchUrl(url: string): Promise<Blob> {
+/** Starts downloading a web or local (file://) address. Extension pages may fetch any origin. */
+async function openUrl(url: string): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(url, { credentials: 'include' });
@@ -227,7 +228,72 @@ export async function fetchUrl(url: string): Promise<Blob> {
     throw new AppError(url.startsWith('file:') ? 'error_local_blocked' : 'error_download_failed');
   }
   if (!response.ok && !url.startsWith('file:')) throw new AppError('error_download_failed');
-  return response.blob();
+  return response;
+}
+
+/** Downloads a web or local (file://) address. */
+export async function fetchUrl(url: string): Promise<Blob> {
+  return (await openUrl(url)).blob();
+}
+
+function firstBytes(parts: Uint8Array[], count: number): Uint8Array {
+  const head = new Uint8Array(Math.min(count, parts.reduce((sum, part) => sum + part.byteLength, 0)));
+  let at = 0;
+  for (const part of parts) {
+    if (at >= head.length) break;
+    const take = part.subarray(0, head.length - at);
+    head.set(take, at);
+    at += take.length;
+  }
+  return head;
+}
+
+/** Reads a response, calling `check` on its first bytes before the rest. A throwing check stops the download. */
+async function readChecked<T>(response: Response, check: (head: Uint8Array) => T): Promise<{ blob: Blob; checked: T }> {
+  const type = response.headers.get('content-type') ?? '';
+  if (!response.body) {
+    const blob = await response.blob();
+    return { blob, checked: check(new Uint8Array(await blob.slice(0, LINK_HEAD_BYTES).arrayBuffer())) };
+  }
+  const reader = response.body.getReader();
+  const parts: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  let checked: { value: T } | null = null;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (value) {
+        parts.push(value);
+        size += value.byteLength;
+      }
+      if (!checked && (done || size >= LINK_HEAD_BYTES)) checked = { value: check(firstBytes(parts, LINK_HEAD_BYTES)) };
+      if (done) break;
+    }
+  } catch (error) {
+    void reader.cancel().catch(() => undefined);
+    throw error instanceof AppError ? error : new AppError('error_download_failed');
+  }
+  return { blob: new Blob(parts, { type }), checked: checked!.value };
+}
+
+export interface LinkedFile {
+  blob: Blob;
+  /** The server's name for it, or the address's, ending in what the file really is. */
+  name: string;
+  /** From the bytes, like every other file in Docvue: PDF, DOC, TXT, ... or FILE. */
+  label: string;
+}
+
+/**
+ * Downloads a link and reads what it really is. A link's address often says nothing, so this works
+ * for any link: a web page, or a file Docvue can't use, is stopped after its first bytes.
+ */
+export async function fetchLinked(url: string): Promise<LinkedFile> {
+  const response = await openUrl(url);
+  const mime = response.headers.get('content-type') ?? '';
+  const name = nameFromDisposition(response.headers.get('content-disposition')) || nameFromUrl(url);
+  const { blob, checked: type } = await readChecked(response, (head) => checkLinkHead(head, name, mime));
+  return { blob, name: linkedName(name, type), label: typeLabel(type) };
 }
 
 /** "https://x.com/a/Report%202024.pdf?x=1" -> "Report 2024.pdf". */

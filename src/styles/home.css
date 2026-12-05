@@ -3,13 +3,18 @@
   top: 0;
   z-index: 20;
   background: var(--bar);
-  box-shadow: var(--shadow);
+  border-bottom: 1px solid var(--bar-line);
+  backdrop-filter: saturate(160%) blur(18px);
 }
 
+/* The header is the frosted layer; the bar and tabs inside it are see-through. */
 .home-header .topbar {
   position: static;
   max-width: 1040px;
   margin: 0 auto;
+  background: transparent;
+  border-bottom: none;
+  backdrop-filter: none;
 }
 
 .home-header .tabs {
@@ -20,30 +25,33 @@
 .home-main {
   max-width: 1040px;
   margin: 0 auto;
-  padding: var(--space-l) var(--space-m) 64px;
+  padding: 28px var(--space-m) 64px;
 }
 
 /* ---------- Open / drop card ---------- */
 .drop-card {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-l);
-  padding: var(--space-l);
-  margin-bottom: var(--space-l);
-  border: 2px dashed var(--outline-variant);
+  gap: 20px;
+  padding: 22px var(--space-l);
+  margin-bottom: 28px;
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-xl);
-  background: var(--surface-bright);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 55%),
+    var(--surface-bright);
+  box-shadow: var(--shadow);
   cursor: pointer;
   transition:
-    border-color 120ms,
-    background 120ms,
-    box-shadow 120ms,
-    transform 80ms;
+    border-color 160ms var(--ease),
+    box-shadow 160ms var(--ease),
+    transform 100ms var(--ease);
 }
 
 .drop-card:hover {
-  border-color: var(--primary);
-  box-shadow: var(--shadow);
+  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+  box-shadow: var(--shadow-hover);
 }
 
 .drop-card:active {
@@ -54,11 +62,12 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   border-radius: var(--radius-l);
   background: var(--primary);
   color: var(--on-primary);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 30%, transparent);
 }
 
 .drop-card .drop-text {
@@ -68,7 +77,8 @@
 
 .drop-card h2 {
   margin: 0 0 2px;
-  font-size: 18px;
+  font-size: 19px;
+  font-weight: 700;
 }
 
 .drop-card p {
@@ -83,8 +93,8 @@
   z-index: 300;
   display: none;
   place-items: center;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(2px);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(6px);
 }
 
 .drop-overlay.show {
@@ -97,8 +107,9 @@
   align-items: center;
   gap: var(--space-m);
   padding: 48px 64px;
-  border: 3px dashed var(--primary);
+  border: 2px dashed var(--primary);
   border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
   color: var(--primary);
   font-size: 20px;
   font-weight: 700;
@@ -116,7 +127,8 @@
 .list-head h2 {
   flex: 1;
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--on-surface-variant);
 }
 
@@ -140,15 +152,16 @@
 }
 
 .tool-group h3 {
-  margin: 0 0 var(--space-s);
+  margin: 0 0 10px;
   font-size: 15px;
+  font-weight: 600;
   color: var(--on-surface-variant);
 }
 
 .tool-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: var(--space-s);
+  gap: 10px;
 }
 
 .tool-card {
@@ -156,19 +169,21 @@
   align-items: center;
   gap: 14px;
   padding: 14px;
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-l);
   background: var(--surface-bright);
+  box-shadow: var(--shadow);
   text-align: left;
   transition:
-    border-color 120ms,
-    box-shadow 120ms,
-    transform 120ms;
+    border-color 160ms var(--ease),
+    box-shadow 160ms var(--ease),
+    transform 160ms var(--ease);
 }
 
 .tool-card:hover {
-  border-color: var(--primary);
-  box-shadow: var(--shadow);
+  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-1px);
 }
 
 @media (max-width: 620px) {
@@ -210,7 +225,7 @@
 }
 
 .tool-title {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .tool-hint {
@@ -225,11 +240,11 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: var(--radius-m);
   color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
 }
 
 .tool-flow {
