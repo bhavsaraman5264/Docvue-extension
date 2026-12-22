@@ -29,7 +29,7 @@
     "@types/node": "22.15.30",
     "puppeteer-core": "25.16.0",
     "typescript": "5.9.3",
-    "vite": "6.4.5",
+    "vite": "6.4.6",
     "vitest": "3.2.7"
   }
 }
